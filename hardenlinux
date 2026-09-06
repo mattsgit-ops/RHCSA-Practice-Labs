@@ -1,0 +1,160 @@
+# 🐧 Linux Server Hardening Lab
+
+For this project, I carried out a practical security assessment of a Linux server with the goal of understanding its security posture and identifying areas that could be hardened.
+
+I worked through the system methodically, reviewing installed updates, exposed network services, running processes, firewall configuration, SSH access controls, authentication activity, SELinux, Fail2ban, and the overall security configuration using Lynis.
+
+The main focus was on reducing unnecessary exposure, understanding how different security controls work together, and developing a more structured approach to Linux server hardening.
+
+## What I Did
+
+### 1. Updated the System
+
+I began by updating the server's installed packages to ensure that the system was running current software and available security patches.
+
+```bash
+sudo dnf update -y
+```
+
+Keeping systems patched is an important part of server security because outdated packages can contain known vulnerabilities that may be exploited.
+
+### 2. Audited Listening Ports
+
+I reviewed the TCP and UDP ports currently listening on the server and identified the processes associated with them.
+
+```bash
+sudo ss -lntup
+```
+
+This allowed me to determine which services were network-accessible and consider whether each exposed port was necessary. Understanding the server's network exposure is an important part of reducing its attack surface.
+
+### 3. Reviewed Running Services
+
+I examined the services currently running on the system.
+
+```bash
+systemctl list-units --type=service --state=running
+```
+
+I used this to understand which background services were active and to identify services that may not be required for the server's intended purpose.
+
+Removing or disabling unnecessary services can reduce the number of components an attacker could potentially target.
+
+### 4. Audited the Firewall
+
+I verified that `firewalld` was running and reviewed its active configuration.
+
+```bash
+sudo firewall-cmd --state
+sudo firewall-cmd --list-all
+```
+
+This gave me visibility into the server's current network access controls and which services or ports were permitted through the firewall.
+
+The objective was to ensure that network access was limited to what the server actually needed rather than exposing unnecessary services.
+
+### 5. Reviewed SSH Configuration
+
+SSH is one of the primary mechanisms for remotely administering a Linux server, so I reviewed several authentication-related settings.
+
+I first checked whether direct root login was permitted:
+
+```bash
+sudo grep "^PermitRootLogin" /etc/ssh/sshd_config
+```
+
+I then checked whether password-based authentication was enabled:
+
+```bash
+sudo grep "^PasswordAuthentication" /etc/ssh/sshd_config
+```
+
+Because OpenSSH can also load configuration from additional files, I checked the included configuration directory:
+
+```bash
+sudo grep -E "PermitRootLogin|PasswordAuthentication" /etc/ssh/sshd_config.d/*
+```
+
+This helped me understand how SSH access was configured and highlighted the importance of restricting privileged remote access and using stronger authentication methods where appropriate.
+
+### 6. Reviewed Services Enabled at Boot
+
+I also checked which services were configured to start automatically when the system boots.
+
+```bash
+systemctl list-unit-files --state=enabled
+```
+
+This helped me distinguish between services that are currently running and services that are configured to start automatically.
+
+Understanding this distinction is useful when hardening a server because unnecessary services can introduce additional attack surface even if they are not actively being used.
+
+### 7. Investigated Failed Login Attempts
+
+I reviewed the system's record of failed login attempts:
+
+```bash
+sudo lastb
+```
+
+This provided visibility into unsuccessful authentication attempts and helped me understand how Linux records potentially suspicious login activity.
+
+Repeated failed attempts, particularly against SSH accounts, can be an indicator of password-guessing or brute-force activity.
+
+### 8. Verified SELinux
+
+I checked the current SELinux enforcement mode:
+
+```bash
+getenforce
+```
+
+I also reviewed the more detailed SELinux status:
+
+```bash
+sestatus
+```
+
+This allowed me to verify whether SELinux was enabled and understand its current enforcement state.
+
+SELinux provides an additional security layer through mandatory access controls, helping restrict what processes and users are permitted to access even when traditional Linux permissions might otherwise allow it.
+
+### 9. Verified Fail2ban
+
+I checked the Fail2ban service and its current status:
+
+```bash
+sudo fail2ban-client status
+```
+
+Fail2ban can monitor authentication logs for repeated failed attempts and respond by temporarily blocking offending IP addresses.
+
+This gave me an opportunity to understand how automated defensive controls can complement other security measures such as SSH hardening and firewall rules.
+
+### 10. Performed a Lynis Security Audit
+
+Finally, I used Lynis to perform a broader security audit of the server:
+
+```bash
+sudo lynis audit system
+```
+
+I reviewed the resulting warnings, recommendations, and security observations to identify additional areas that could be improved.
+
+Using Lynis was useful because it provided a broader assessment rather than relying solely on individual manual checks.
+
+## What I Learned
+
+This lab gave me practical experience with several areas of Linux administration and security.
+
+I worked with:
+
+* `dnf` for system updates and package management
+* `ss` for investigating network exposure
+* `systemctl` for managing and auditing services
+* `firewalld` for network access control
+* SSH configuration and authentication controls
+* Linux authentication logs
+* SELinux and mandatory access controls
+* Fail2ban and automated response to suspicious authentication activity
+* Lynis for security auditing
